@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const scenarios = [
+const allScenarios = [
   {
     npc: "괜찮아.",
     analysis: ["거짓말 확률 91%", "불안 감지", "도움 요청 가능성 있음"],
@@ -46,9 +46,78 @@ const scenarios = [
       { text: "알겠다고 하고 떠난다", type: "avoid" },
     ],
   },
+  {
+    npc: "됐어.",
+    analysis: ["포기 감정 감지", "실망 가능성 높음", "대화 지속 의지 감소"],
+    choices: [
+      { text: "이유를 묻는다", type: "empathy" },
+      { text: "알겠다고 한다", type: "avoid" },
+      { text: "왜 그러냐고 따진다", type: "pressure" },
+    ],
+  },
+  {
+    npc: "신경 안 써.",
+    analysis: ["방어 기제 감지", "관심 표현 회피", "감정 숨김 가능성"],
+    choices: [
+      { text: "정말 괜찮은지 묻는다", type: "empathy" },
+      { text: "넘어간다", type: "avoid" },
+      { text: "거짓말 같다고 말한다", type: "pressure" },
+    ],
+  },
+  {
+    npc: "그냥 피곤해.",
+    analysis: ["감정 회피 가능성", "스트레스 누적", "추가 대화 기피"],
+    choices: [
+      { text: "쉬라고 말한다", type: "empathy" },
+      { text: "대화를 끝낸다", type: "avoid" },
+      { text: "무슨 일인지 묻는다", type: "pressure" },
+    ],
+  },
+  {
+    npc: "몰라.",
+    analysis: ["의사소통 거부", "혼란 상태 감지", "감정 정리 미완료"],
+    choices: [
+      { text: "기다려준다", type: "empathy" },
+      { text: "화제를 바꾼다", type: "avoid" },
+      { text: "답을 요구한다", type: "pressure" },
+    ],
+  },
+  {
+    npc: "네가 하고 싶은 대로 해.",
+    analysis: ["무관심 표현", "실망 감정 가능성", "책임 회피 신호"],
+    choices: [
+      { text: "의견을 다시 묻는다", type: "empathy" },
+      { text: "그대로 진행한다", type: "avoid" },
+      { text: "왜 그런 태도냐고 묻는다", type: "pressure" },
+    ],
+  },
 ];
 
+function shuffleArray(array) {
+  const shuffled = [...array];
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  return shuffled;
+}
+
 function getResult(scores) {
+  if (scores.empathy >= 4 && scores.pressure >= 1) {
+    return {
+      title: "감정 탐정",
+      warning: "INTENT TRACKING",
+      desc: [
+        "당신은 상대의 말보다 숨겨진 의도를 먼저 분석하려는 사람입니다.",
+        "감정을 잘 읽지만, 때로는 지나치게 의미를 찾으려 할 수 있습니다.",
+        "EMO:TION은 당신을 고감도 감정 추적자로 분류했습니다.",
+      ],
+    };
+  }
+
   if (scores.empathy >= 4) {
     return {
       title: "감정 과부하형",
@@ -110,7 +179,10 @@ function getResult(scores) {
 
 function App() {
   const [isStarted, setIsStarted] = useState(false);
+  const [scenarios, setScenarios] = useState([]);
   const [step, setStep] = useState(0);
+  const [shuffledChoices, setShuffledChoices] = useState([]);
+
   const [scores, setScores] = useState({
     empathy: 0,
     avoid: 0,
@@ -126,11 +198,27 @@ function App() {
 
   const current = scenarios[step];
 
+  const startGame = () => {
+    const selectedScenarios = shuffleArray(allScenarios).slice(0, 5);
+
+    setScenarios(selectedScenarios);
+    setStep(0);
+    setScores({
+      empathy: 0,
+      avoid: 0,
+      pressure: 0,
+      light: 0,
+    });
+    setIsFinished(false);
+    setIsStarted(true);
+  };
+
   useEffect(() => {
-    if (!isStarted || isFinished) return;
+    if (!isStarted || isFinished || !current) return;
 
     setDisplayedText("");
     setIsAnalyzing(true);
+    setShuffledChoices(shuffleArray(current.choices));
 
     const analysisText = current.analysis.join("\n");
 
@@ -150,13 +238,11 @@ function App() {
     }, 1500);
 
     return () => clearTimeout(loadingTimer);
-  }, [step, isStarted, isFinished]);
+  }, [step, isStarted, isFinished, current]);
 
   useEffect(() => {
     const glitchInterval = setInterval(() => {
-      const random = Math.random();
-
-      if (random > 0.7) {
+      if (Math.random() > 0.72) {
         setIsGlitching(true);
 
         setTimeout(() => {
@@ -169,17 +255,9 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (step === 0) {
-      setSystemMessage("");
-    }
-
-    if (step === 2) {
-      setSystemMessage("USER EMOTIONAL PATTERN DETECTED");
-    }
-
-    if (step === 4) {
-      setSystemMessage("SYSTEM ERROR : USER ANALYSIS MODE ENABLED");
-    }
+    if (step === 0) setSystemMessage("");
+    if (step === 2) setSystemMessage("USER EMOTIONAL PATTERN DETECTED");
+    if (step === 4) setSystemMessage("SYSTEM ERROR : USER ANALYSIS MODE ENABLED");
   }, [step]);
 
   const handleChoice = (type) => {
@@ -214,12 +292,15 @@ function App() {
     alert("분석 결과가 복사되었습니다.");
   };
 
+  const getPercent = (value) => {
+    return Math.min(value * 20, 100);
+  };
+
   if (!isStarted) {
     return (
       <div style={styles.startPage}>
         <div style={styles.startCard}>
           <p style={styles.systemText}>EMO:TION SYSTEM</p>
-
           <h1 style={styles.startLogo}>EMO:TION</h1>
 
           <p style={styles.startDesc}>
@@ -228,7 +309,7 @@ function App() {
             당신은 정말 타인을 이해하고 있습니까?
           </p>
 
-          <button style={styles.startButton} onClick={() => setIsStarted(true)}>
+          <button style={styles.startButton} onClick={startGame}>
             분석 시작
           </button>
         </div>
@@ -243,15 +324,12 @@ function App() {
       <div style={styles.pageDark}>
         <div style={styles.resultCard}>
           <p style={styles.systemText}>EMO:TION SYSTEM REPORT</p>
-
           <h1 style={styles.resultTitle}>PLAYER ANALYSIS COMPLETE</h1>
-
           <p style={styles.subText}>AI가 당신의 선택 패턴을 분석했습니다.</p>
 
           <div style={styles.warningBox}>WARNING : {result.warning}</div>
 
           <h2 style={styles.personalityTitle}>{result.title}</h2>
-
           <p style={styles.shareText}>#EMOTION_ANALYSIS_RESULT</p>
 
           {result.desc.map((text, index) => (
@@ -261,23 +339,22 @@ function App() {
           ))}
 
           <div style={styles.scoreBox}>
-            <p>공감 점수 : {scores.empathy}</p>
-            <p>회피 점수 : {scores.avoid}</p>
-            <p>압박 점수 : {scores.pressure}</p>
-            <p>가벼움 점수 : {scores.light}</p>
+            <h3 style={styles.scoreTitle}>EMOTIONAL PROFILE</h3>
+
+            <ProfileBar label="EMPATHY" value={scores.empathy} getPercent={getPercent} />
+            <ProfileBar label="AVOID" value={scores.avoid} getPercent={getPercent} />
+            <ProfileBar label="PRESSURE" value={scores.pressure} getPercent={getPercent} />
+            <ProfileBar label="HUMOR" value={scores.light} getPercent={getPercent} />
           </div>
 
           <div style={styles.aiCommentBox}>
             <p style={styles.aiCommentTitle}>AI FINAL COMMENT</p>
-
             <p>
               “당신은 NPC의 감정을 분석한다고 생각했습니다. 하지만 EMO:TION은
               처음부터 당신의 반응을 기록하고 있었습니다.”
             </p>
-
             <p>
-              “당신이 고른 선택지는 위로가 아니라, 당신의 감정 처리
-              방식이었습니다.”
+              “당신이 고른 선택지는 위로가 아니라, 당신의 감정 처리 방식이었습니다.”
             </p>
           </div>
 
@@ -293,6 +370,10 @@ function App() {
     );
   }
 
+  if (!current) {
+    return null;
+  }
+
   return (
     <div
       style={{
@@ -302,9 +383,7 @@ function App() {
     >
       <div style={styles.card}>
         <p style={styles.systemText}>EMO:TION SYSTEM v0.1</p>
-
         <h1 style={styles.logo}>EMO:TION</h1>
-
         <p style={styles.subText}>AI 감정 번역 시스템</p>
 
         <hr style={styles.line} />
@@ -313,7 +392,6 @@ function App() {
 
         <div style={styles.npcBox}>
           <h2>NPC MESSAGE</h2>
-
           <p style={styles.npcText}>"{current.npc}"</p>
         </div>
 
@@ -332,9 +410,9 @@ function App() {
           )}
         </div>
 
-        {!isAnalyzing && (
+        {!isAnalyzing && shuffledChoices.length > 0 && (
           <div style={styles.choiceArea}>
-            {current.choices.map((choice, index) => (
+            {shuffledChoices.map((choice, index) => (
               <button
                 key={index}
                 style={styles.mainButton}
@@ -359,6 +437,17 @@ function App() {
         <p style={styles.progress}>
           진행도 : {step + 1} / {scenarios.length}
         </p>
+      </div>
+    </div>
+  );
+}
+
+function ProfileBar({ label, value, getPercent }) {
+  return (
+    <div style={styles.barArea}>
+      <p>{label}</p>
+      <div style={styles.barBg}>
+        <div style={{ ...styles.barFill, width: `${getPercent(value)}%` }} />
       </div>
     </div>
   );
@@ -602,6 +691,29 @@ const styles = {
     backgroundColor: "#1e293b",
     padding: "18px",
     borderRadius: "12px",
+  },
+
+  scoreTitle: {
+    color: "#00ffd5",
+    marginBottom: "20px",
+  },
+
+  barArea: {
+    marginBottom: "14px",
+  },
+
+  barBg: {
+    width: "100%",
+    height: "16px",
+    backgroundColor: "#334155",
+    borderRadius: "999px",
+    overflow: "hidden",
+  },
+
+  barFill: {
+    height: "100%",
+    backgroundColor: "#00ffd5",
+    boxShadow: "0 0 12px rgba(0,255,213,0.7)",
   },
 
   aiCommentBox: {
