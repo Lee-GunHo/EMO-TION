@@ -82,6 +82,7 @@ If you are developing a production application, we recommend using TypeScript wi
 ```bash
 npm install
 npm run dev
+npm install html2canvas
 
 ## npm install이 안될경우 Power shell 정책에 대한 오류가 걸릴경우
 Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned

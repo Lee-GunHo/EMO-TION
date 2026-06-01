@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import html2canvas from "html2canvas";
 
 const allScenarios = [
   {
@@ -39,7 +40,11 @@ const allScenarios = [
   },
   {
     npc: "나중에 얘기하자.",
-    analysis: ["NPC 감정 분석 중단", "플레이어 반응 패턴 우선 분석", "감정 처리 방식 기록 완료"],
+    analysis: [
+      "NPC 감정 분석 중단",
+      "플레이어 반응 패턴 우선 분석",
+      "감정 처리 방식 기록 완료",
+    ],
     choices: [
       { text: "기다리겠다고 말한다", type: "empathy" },
       { text: "지금 말하라고 한다", type: "pressure" },
@@ -98,7 +103,6 @@ function shuffleArray(array) {
 
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
 
@@ -178,6 +182,8 @@ function getResult(scores) {
 }
 
 function App() {
+  const resultCardRef = useRef(null);
+
   const [isStarted, setIsStarted] = useState(false);
   const [scenarios, setScenarios] = useState([]);
   const [step, setStep] = useState(0);
@@ -198,7 +204,16 @@ function App() {
 
   const current = scenarios[step];
 
+  const playSound = (src) => {
+    const audio = new Audio(src);
+    audio.volume = 0.45;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  };
+
   const startGame = () => {
+    playSound("/sounds/click.mp3");
+
     const selectedScenarios = shuffleArray(allScenarios).slice(0, 5);
 
     setScenarios(selectedScenarios);
@@ -260,7 +275,15 @@ function App() {
     if (step === 4) setSystemMessage("SYSTEM ERROR : USER ANALYSIS MODE ENABLED");
   }, [step]);
 
+  useEffect(() => {
+    if (isFinished) {
+      playSound("/sounds/result.mp3");
+    }
+  }, [isFinished]);
+
   const handleChoice = (type) => {
+    playSound("/sounds/click.mp3");
+
     const nextScores = {
       ...scores,
       [type]: scores[type] + 1,
@@ -276,6 +299,8 @@ function App() {
   };
 
   const copyResult = (result) => {
+    playSound("/sounds/click.mp3");
+
     const text = `
 [EMO:TION 분석 결과]
 
@@ -290,6 +315,22 @@ function App() {
 
     navigator.clipboard.writeText(text);
     alert("분석 결과가 복사되었습니다.");
+  };
+
+  const saveResultImage = async () => {
+    playSound("/sounds/click.mp3");
+
+    if (!resultCardRef.current) return;
+
+    const canvas = await html2canvas(resultCardRef.current, {
+      backgroundColor: "#020617",
+      scale: 2,
+    });
+
+    const link = document.createElement("a");
+    link.download = "emotion-result.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
   };
 
   const getPercent = (value) => {
@@ -322,7 +363,7 @@ function App() {
 
     return (
       <div style={styles.pageDark}>
-        <div style={styles.resultCard}>
+        <div ref={resultCardRef} style={styles.resultCard}>
           <p style={styles.systemText}>EMO:TION SYSTEM REPORT</p>
           <h1 style={styles.resultTitle}>PLAYER ANALYSIS COMPLETE</h1>
           <p style={styles.subText}>AI가 당신의 선택 패턴을 분석했습니다.</p>
@@ -360,6 +401,10 @@ function App() {
 
           <button style={styles.subButton} onClick={() => copyResult(result)}>
             결과 복사하기
+          </button>
+
+          <button style={styles.subButton} onClick={saveResultImage}>
+            결과 이미지 저장
           </button>
 
           <button style={styles.mainButton} onClick={() => window.location.reload()}>
@@ -445,7 +490,9 @@ function App() {
 function ProfileBar({ label, value, getPercent }) {
   return (
     <div style={styles.barArea}>
-      <p>{label}</p>
+      <p>
+        {label} {getPercent(value)}%
+      </p>
       <div style={styles.barBg}>
         <div style={{ ...styles.barFill, width: `${getPercent(value)}%` }} />
       </div>
