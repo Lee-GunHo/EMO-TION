@@ -1,134 +1,67 @@
-# React + Vite
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-
-
 # EMO:TION
+
+> NPC의 대사에 숨은 감정을 읽고 반응을 고르면, 마지막에 플레이어의 감정 처리 유형이 나오는 웹 미니게임
+
+![React](https://img.shields.io/badge/React-19-61DAFB)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E)
+
+---
 
 ## 게임 소개
 
-**EMO:TION**은 NPC의 말 속에 숨겨진 감정을 AI가 분석해주는 웹 미니게임입니다.
+화면에 NPC의 짧은 대사와 감정 분석 결과가 나오고, 플레이어는 세 가지 반응 중 하나를 고릅니다. NPC를 분석하는 게임처럼 시작하지만, 실제로 기록되는 것은 플레이어의 선택입니다.
 
-플레이어는 NPC의 대사를 확인하고, AI 감정 분석 결과를 바탕으로 반응을 선택합니다.  
-처음에는 NPC의 감정을 분석하는 게임처럼 보이지만, 게임이 진행될수록 AI는 플레이어의 선택 패턴을 기록하고 분석하기 시작합니다.
+1. 대사 10개 중 5개가 무작위로 나옵니다
+2. 분석 문구를 읽고 반응을 고릅니다
+3. 고른 반응에 따라 공감·회피·압박·가벼움 점수가 1점씩 쌓입니다
+4. 다섯 번을 고르면 점수에 맞는 결과가 나옵니다
 
-결국 플레이어는 타인의 감정을 분석하는 것이 아니라, 자신의 감정 처리 방식을 분석당하게 됩니다.
+감정 분석 문구는 미리 써 둔 텍스트이며, 외부 AI 모델을 호출하지 않습니다.
 
----
+## 구현한 기능
 
-## 핵심 콘셉트
+### 대사와 선택지 섞기
 
-> “당신은 NPC의 감정을 분석한다고 생각했습니다.  
-> 하지만 EMO:TION은 처음부터 당신의 반응을 기록하고 있었습니다.”
+Fisher-Yates 방식의 `shuffleArray`로 대사 순서와 선택지 순서를 모두 섞습니다. 다시 해도 같은 순서가 반복되지 않고, 버튼 위치만 보고 고를 수 없습니다.
 
----
+### 결과 유형 6가지
 
-## 플레이 방법
+`getResult`가 위에서부터 차례로 조건을 확인합니다.
 
-1. NPC의 대사를 확인합니다.
-2. AI 감정 분석 결과를 읽습니다.
-3. 상황에 맞는 반응을 선택합니다.
-4. 선택에 따라 플레이어 성향 점수가 누적됩니다.
-5. 마지막에 AI가 플레이어의 감정 처리 유형을 분석합니다.
+| 유형 | 조건 |
+|---|---|
+| 감정 탐정 | 공감 4 이상, 압박 1 이상 |
+| 감정 과부하형 | 공감 4 이상 |
+| 감정 차단형 | 회피 4 이상 |
+| 감정 통제형 | 압박 3 이상 |
+| 진심 은폐형 | 가벼움 2 이상 |
+| 균형형 번역자 | 위 조건에 모두 해당하지 않음 |
 
----
+### 연출
 
-## 주요 재미 요소
+- 1.5초 동안 분석 중 화면을 보여 준 뒤, 분석 문구를 한 글자씩 출력합니다
+- 일정 확률로 화면 색과 위치가 잠깐 어긋나는 글리치 효과를 줍니다
+- 세 번째와 다섯 번째 대사에서 플레이어를 분석하고 있다는 시스템 메시지를 띄웁니다
+- 버튼 클릭과 결과 화면에 효과음을 넣었습니다
 
-- 짧은 시간 안에 이해할 수 있는 직관적인 규칙
-- NPC의 겉말과 숨겨진 감정의 차이를 해석하는 재미
-- 게임 후반부에 드러나는 플레이어 분석 반전
-- 선택에 따라 달라지는 최종 성향 결과
-- AI 시스템을 연상시키는 네온 UI와 분석 연출
+### 결과 공유
 
----
+결과를 텍스트로 복사하거나, `html2canvas`로 결과 카드를 PNG 이미지로 저장할 수 있습니다.
 
-## 결과 유형
+## 폴더 구조
 
-플레이어의 선택에 따라 다음과 같은 결과가 나올 수 있습니다.
-
-- 감정 과부하형
-- 감정 차단형
-- 감정 통제형
-- 진심 은폐형
-- 균형형 번역자
-
----
-
-## 기술 스택
-
-- React
-- Vite
-- JavaScript
-- CSS-in-JS
-
----
+```
+src/App.jsx       대사 데이터, 게임 진행, 결과 판정, 화면과 스타일
+src/main.jsx      React 시작점
+public/sounds/    클릭·결과 효과음
+```
 
 ## 실행 방법
+
+Node.js가 필요합니다.
 
 ```bash
 npm install
 npm run dev
-npm install html2canvas
-
-## npm install이 안될경우 Power shell 정책에 대한 오류가 걸릴경우
-Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
-
-
-## 개발 환경 및 추가 프로그램
-
-EMO:TION을 실행하거나 수정하기 위해 아래 프로그램 설치가 필요합니다.
-
-### 필수 설치 프로그램
-
-1. **Visual Studio Code**
-   - 코드 편집용 프로그램
-   - React 프로젝트 수정 및 실행에 사용
-
-2. **Node.js LTS**
-   - npm 명령어 사용을 위해 필요
-   - React/Vite 프로젝트 실행에 사용
-
-3. **Git**
-   - GitHub에서 프로젝트를 내려받거나 업로드할 때 사용
-
----
-
-### VS Code 추천 확장 프로그램
-
-1. **ES7+ React/Redux/React-Native snippets**
-   - React 코드 자동완성 지원
-
-2. **Prettier - Code formatter**
-   - 코드 자동 정리
-
-3. **Error Lens**
-   - 코드 오류를 화면에 바로 표시
-
-4. **Auto Rename Tag**
-   - JSX 태그 이름 자동 수정
-
-5. **GitLens**
-   - Git 변경 기록 확인에 도움
-
----
-
-### 실행 전 확인 명령어
-
-```bash
-node -v
-npm -v
-git --version
+```
